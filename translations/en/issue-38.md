@@ -1,10 +1,10 @@
 ---
 title: "My 2026"
 title_zh: "我的2026"
-source_hash: "a92e08411ed2777bec504b5776b62e623a2ba51489134969ef63831e9e13e3c5"
+source_hash: "520b1cbc0dee2d8b6a3afa30c0252f885c105a185cf47f41cb62ea2bde33d7f1"
 model: "deepseek-chat"
 cache_version: 1
-translated_at: "2026-12-31T09:38:05Z"
+translated_at: "2026-12-31T14:44:44Z"
 issue_number: 38
 translated_blocks: 9
 ---
@@ -13,13 +13,13 @@ translated_blocks: 9
 
 ## The Programmer Fading Away
 
-I haven't really written code the old-fashioned way for over a year now. I still remember switching completely from Cursor to ClaudeCode at the beginning of last July. At the time I felt it was just too strong — it could write a whole project, and although it didn't handle the details all that well, it was more than good enough to use, far better than Cursor's earlier tab + partial code edits. The arrival of ClaudeCode also completely changed my development habits. Before, I'd type a code-change request into Cursor, Cursor would give me a diff, and then I'd go to the code page to check and polish it by hand. After CC showed up, it's more that I state some simple requirements, it implements them and hands me a whole PR-level chunk of code, and then I review it. ClaudeCode is also what gave me the confidence to quickly use tech stacks I was completely unfamiliar with without spending much effort learning them — writing small desktop apps, for example.
+I haven't really written code the old-fashioned way for over a year now. I still remember starting to switch completely from Cursor to ClaudeCode at the beginning of last July. At the time I felt it was just too strong — it could write a whole project, and although it didn't handle the details that well, it was more than good enough to use, far better than Cursor's previous tab + partial code edits. The arrival of ClaudeCode also completely changed my development habits. My old approach was to type a code-change request into Cursor, have Cursor produce a diff, and then go to the code page to inspect and polish it by hand. After CC showed up, it's more that I state some simple requirements, it implements them and hands back a whole PR-level chunk of code, and then I review it. At the same time, ClaudeCode is what gave me the confidence to quickly use tech stacks I was completely unfamiliar with without spending much effort learning them — for example, writing small desktop apps.
 
-With each generation of Claude, the capability keeps getting stronger. What struck me most was the 4.5 version around October last year — that version made building small apps from scratch genuinely feasible.
+With each generation of Claude, the capability keeps getting stronger. What struck me most was roughly the 4.5 version around last October — that version made building small apps from scratch very feasible.
 
-Now, especially after GPT-Ada appeared, I feel like the programmer as a profession may soon disappear, or turn into something else. I used to think CodeAgents couldn't do storage — get one bit wrong and you're basically done for. Now, with formal verification added on top, that probability has dropped a lot. I used to think CodeAgents couldn't do AI Infra/optimization, but GPT-Ada's optimization results hit the current inference frameworks like a cement truck coming the wrong way down the highway while you're taking a turn.
+Now, especially after GPT-Ada appeared, I feel like the programmer as a profession may soon disappear, or turn into some other form. I used to think CodeAgent couldn't do storage — if a single bit went wrong, it was basically game over. Now, with formal verification added on top, that probability has dropped a great deal. I used to think CodeAgent couldn't do AI Infra/optimization, but GPT-Ada's optimization results hit the current inference frameworks like meeting an oncoming cement truck while turning on the highway.
 ![SemiAnalysis GPT-Ada 推理性能对比](https://raw.githubusercontent.com/LuYanFCP/note-snippet/main/static/images/issue-38/gpt-ada-inference.png)
-*Note: SemiAnalysis inference performance comparison (further up and to the right is stronger; the horizontal axis is single-user speed, the vertical axis is throughput per dollar). On the same hardware, GPT-Ada leaves existing inference frameworks far behind. The magnitude of optimization it achieves effortlessly would previously have kept a team busy for a long time.*
+*On the same hardware, GPT-Ada leaves existing inference frameworks far behind. The magnitude of optimization it achieves so easily would previously have kept a team busy for a long time.*
 
 ### The desire to create has been amplified by AI, but my energy hasn't
 

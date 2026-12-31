@@ -1,61 +1,218 @@
 {{- /*
-  给分享卡片（X / Telegram / Slack 等读 og:image 的地方）生成一张 1200×630
-  的图：亚麻底色上写标题，底部一行站点名和域名。每页一张，构建时用 Hugo
-  自己的 images.Text 画，不依赖外部服务；结果缓存在 resources/_gen。
+  分享卡片（og:image），1200×630。
 
-  字体 assets/fonts/og.otf 不进仓库（CJK 字体有 8MB），由 build.sh 下载。
-  找不到字体就返回空，调用方退回到不带图的 summary 卡片。
+  构图：亚麻底 + 细内框，内容居中。文章在标题后面垫一个很淡的年份，
+  上方是第一个标签，下面是衬线标题、一小段橄榄绿横线和日期；
+  首页没有年份，标题用站点名，日期位置换成那句引言。
+  底部的头像、站名和域名、内框都预先画在 assets/og/base.png 里。
 
-  images.Text 只会在空格处折行，中文标题会一路冲出画布，所以这里先按估算
-  宽度手动折好行再交给它：ASCII 字符按 0.55em、其余按 1em 算。
-  另外做一点最基本的避头尾：「【（《“」这类开括号不留在行尾，带到下一行。
+  衬线标题字体 assets/fonts/og-serif.otf、辅助字体 og-sans.otf、
+  引言斜体 og-italic.otf 不进仓库，由 build.sh 下载。
+  缺衬线字体或底图就返回空，调用方退回到不带图的 summary 卡片。
+
+  images.Text 只会在空格处折行，中文标题会一路冲出画布，所以这里先按
+  字宽估算折好行再交给它。拉丁字母按 Noto Serif SC Bold 的字宽，其余按 1em。
+  开括号「【（《“」不留在行尾。
 */ -}}
-{{- $font := resources.Get "fonts/og.otf" -}}
+{{- $serif := resources.Get "fonts/og-serif.otf" -}}
+{{- $sans := resources.Get "fonts/og-sans.otf" | default $serif -}}
+{{- $italic := resources.Get "fonts/og-italic.otf" | default $serif -}}
 {{- $base := resources.Get "og/base.png" -}}
+{{- $rule := resources.Get "og/rule.png" -}}
 {{- $img := "" -}}
-{{- if and $font $base -}}
+{{- if and $serif $base -}}
+  {{- $home := .IsHome -}}
   {{- $title := .Title -}}
-  {{- if .IsHome -}}{{- $title = site.Title -}}{{- end -}}
+  {{- if $home -}}{{- $title = site.Title -}}{{- end -}}
 
-  {{- $size := 64 -}}
-  {{- $maxEm := 16.0 -}}{{- /* 1040px 可用宽度 ÷ 64px */ -}}
-  {{- $maxLines := 3 -}}
-
-  {{- $lines := slice -}}
-  {{- $cur := "" -}}
-  {{- $w := 0.0 -}}
-  {{- range findRE `[\x21-\x7E]+|\s+|[^\x00-\x7F]` $title -}}
-    {{- $tw := 1.0 -}}
-    {{- if findRE `^\s+$` . -}}{{- $tw = 0.3 -}}
-    {{- else if findRE `^[\x21-\x7E]+$` . -}}{{- $tw = mul 0.55 (len .) -}}
-    {{- end -}}
-    {{- if and (gt (add $w $tw) $maxEm) (ne $cur "") -}}
-      {{- $carry := "" -}}
-      {{- with findRE `[【（《“‘「『(\[]$` $cur -}}{{- $carry = index . 0 -}}{{- end -}}
-      {{- $lines = $lines | append (strings.TrimRight " " (strings.TrimSuffix $carry $cur)) -}}
-      {{- $cur = $carry -}}{{- $w = cond (eq $carry "") 0.0 1.0 -}}
-    {{- end -}}
-    {{- if not (and (eq $cur "") (findRE `^\s+$` .)) -}}
-      {{- $cur = print $cur . -}}{{- $w = add $w $tw -}}
-    {{- end -}}
-  {{- end -}}
-  {{- with $cur -}}{{- $lines = $lines | append . -}}{{- end -}}
-  {{- if gt (len $lines) $maxLines -}}
-    {{- $lines = first $maxLines $lines -}}
-    {{- $last := index $lines (sub $maxLines 1) -}}
-    {{- $lines = (first (sub $maxLines 1) $lines) | append (print $last "…") -}}
-  {{- end -}}
-
-  {{- $footer := site.Params.name | default site.Title -}}
-  {{- $host := (urls.Parse site.BaseURL).Host -}}
-  {{- $img = $base | images.Filter
-      (images.Text (delimit $lines "\n") (dict
-        "font" $font "size" $size "color" "#1f1d1a"
-        "x" 80 "y" 120 "linespacing" 24))
-      (images.Text $footer (dict
-        "font" $font "size" 28 "color" "#5f7042" "x" 80 "y" 548))
-      (images.Text $host (dict
-        "font" $font "size" 24 "color" "#9a8f7a" "x" 1120 "y" 552 "alignx" "right"))
+  {{- $ascii := dict
+    "a" 0.585 "b" 0.672 "c" 0.565 "d" 0.658 "e" 0.572 "f" 0.402 "g" 0.596 "h" 0.687 "i" 0.349 "j" 0.335
+    "k" 0.651 "l" 0.355 "m" 1.008 "n" 0.685 "o" 0.623 "p" 0.671 "q" 0.640 "r" 0.500 "s" 0.499 "t" 0.393
+    "u" 0.678 "v" 0.578 "w" 0.874 "x" 0.599 "y" 0.582 "z" 0.517
+    "A" 0.746 "B" 0.708 "C" 0.702 "D" 0.789 "E" 0.666 "F" 0.648 "G" 0.757 "H" 0.864 "I" 0.426 "J" 0.428
+    "K" 0.767 "L" 0.642 "M" 1.001 "N" 0.815 "O" 0.785 "P" 0.673 "Q" 0.785 "R" 0.751 "S" 0.597 "T" 0.695
+    "U" 0.818 "V" 0.734 "W" 1.091 "X" 0.726 "Y" 0.701 "Z" 0.627
+    "0" 0.593 "1" 0.466 "2" 0.594 "3" 0.593 "4" 0.593 "5" 0.594 "6" 0.594 "7" 0.588 "8" 0.594 "9" 0.596
+    "!" 0.355 "\"" 0.447 "#" 0.615 "$" 0.589 "%" 0.966 "&" 0.803 "'" 0.235 "(" 0.400 ")" 0.400 "*" 0.485
+    "+" 0.603 "," 0.335 "-" 0.370 "." 0.335 "/" 0.400 ":" 0.335 ";" 0.335 "<" 0.603 "=" 0.603 ">" 0.603
+    "?" 0.473 "@" 0.970 "[" 0.372 "\\" 0.400 "]" 0.372 "^" 0.603 "_" 0.593 "`" 0.447 "{" 0.380 "|" 0.338
+    "}" 0.380 "~" 0.603 " " 0.250
   -}}
+
+  {{- $tokens := findRE `[\x21-\x7E]+|\s+|[^\x00-\x7F]` $title -}}
+  {{- $toks := slice -}}
+  {{- range $tokens -}}
+    {{- $tw := 0.0 -}}
+    {{- if findRE `^\s+$` . -}}
+      {{- $tw = 0.25 -}}
+    {{- else if findRE `^[\x21-\x7E]+$` . -}}
+      {{- range findRE `.` . -}}
+        {{- $tw = add $tw (or (index $ascii .) 0.62) -}}
+      {{- end -}}
+    {{- else if eq . "—" -}}
+      {{- $tw = 0.93 -}}
+    {{- else -}}
+      {{- $tw = 1.0 -}}
+    {{- end -}}
+    {{- $toks = $toks | append (dict "t" . "w" $tw "sp" (cond (findRE `^\s+$` .) true false)) -}}
+  {{- end -}}
+
+  {{- $maxW := 1080.0 -}}
+  {{- $sizes := slice 92 84 76 68 60 54 -}}
+  {{- if $home -}}{{- $sizes = slice 108 96 84 72 64 -}}{{- end -}}
+
+  {{- $total := 0.0 -}}
+  {{- range $toks -}}{{- $total = add $total .w -}}{{- end -}}
+
+  {{- $best := dict "size" (index $sizes (sub (len $sizes) 1)) "lines" (slice $title) "n" 1 -}}
+  {{- $fallback := dict -}}
+  {{- $haveFallback := false -}}
+  {{- $picked := false -}}
+  {{- range $sizes -}}
+    {{- $size := . -}}
+    {{- if not $picked -}}
+      {{- $limit := div $maxW $size -}}
+      {{- if le $total $limit -}}
+        {{- $best = dict "size" $size "lines" (slice (strings.TrimSpace $title)) "n" 1 -}}
+        {{- $picked = true -}}
+      {{- else -}}
+        {{- $bestScore := 9999.0 -}}
+        {{- $bestPreferred := false -}}
+        {{- $bestLines := slice -}}
+        {{- $found := false -}}
+        {{- range $i, $tok := $toks -}}
+          {{- if gt $i 0 -}}
+            {{- $left := "" -}}
+            {{- $right := "" -}}
+            {{- $lw := 0.0 -}}
+            {{- $rw := 0.0 -}}
+            {{- range $j, $t := $toks -}}
+              {{- if lt $j $i -}}
+                {{- $left = print $left $t.t -}}
+                {{- $lw = add $lw $t.w -}}
+              {{- else -}}
+                {{- $right = print $right $t.t -}}
+                {{- $rw = add $rw $t.w -}}
+              {{- end -}}
+            {{- end -}}
+            {{- $left = strings.TrimSpace $left -}}
+            {{- $right = strings.TrimSpace $right -}}
+            {{- if and $left $right (le $lw $limit) (le $rw $limit) -}}
+              {{- $score := math.Abs (sub $lw $rw) -}}
+              {{- $prevTok := index $toks (sub $i 1) -}}
+              {{- $prev := "" -}}
+              {{- $next := "" -}}
+              {{- with findRE `.$` $left -}}{{- $prev = index . 0 -}}{{- end -}}
+              {{- with findRE `^.` $right -}}{{- $next = index . 0 -}}{{- end -}}
+              {{- $preferred := false -}}
+              {{- if or (in " -—–:：,，、/|｜·" $prev) (in "【（([「『《“-—–" $next) $prevTok.sp $tok.sp -}}
+                {{- $preferred = true -}}
+              {{- end -}}
+              {{- $prevAscii := findRE `^[\x21-\x7E]+$` $prevTok.t -}}
+              {{- $nextAscii := findRE `^[\x21-\x7E]+$` $tok.t -}}
+              {{- $prevCjk := and (not $prevTok.sp) (not $prevAscii) (eq (len $prevTok.t) 1) -}}
+              {{- $nextCjk := and (not $tok.sp) (not $nextAscii) (eq (len $tok.t) 1) -}}
+              {{- if or (and $prevCjk $nextAscii) (and $prevAscii $nextCjk) -}}
+                {{- $preferred = true -}}
+              {{- end -}}
+              {{- if $preferred -}}{{- $score = sub $score 8.0 -}}{{- end -}}
+              {{- if in "【（《“‘「『([" $prev -}}{{- $score = add $score 8.0 -}}{{- end -}}
+              {{- if in "】）》”’」』)]、，。：；！？,.:;!?" $next -}}{{- $score = add $score 8.0 -}}{{- end -}}
+              {{- if or (le (len $left) 1) (le (len $right) 1) -}}{{- $score = add $score 4.0 -}}{{- end -}}
+              {{- if or (not $found) (lt $score $bestScore) -}}
+                {{- $bestScore = $score -}}
+                {{- $bestLines = slice $left $right -}}
+                {{- $bestPreferred = $preferred -}}
+                {{- $found = true -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if $found -}}
+          {{- if or $bestPreferred (not $haveFallback) -}}
+            {{- if $bestPreferred -}}
+              {{- $best = dict "size" $size "lines" $bestLines "n" 2 -}}
+              {{- $picked = true -}}
+            {{- else -}}
+              {{- $fallback = dict "size" $size "lines" $bestLines "n" 2 -}}
+              {{- $haveFallback = true -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- if and (not $picked) $haveFallback -}}
+    {{- $best = $fallback -}}
+  {{- end -}}
+  {{- $size := $best.size -}}
+  {{- $lines := $best.lines -}}
+  {{- $n := len $lines -}}
+
+  {{- $titleTop := 214 -}}
+  {{- $ruleY := 348 -}}
+  {{- $metaY := 372 -}}
+  {{- $kickerY := 118 -}}
+  {{- if $home -}}
+    {{- $titleTop = 196 -}}
+    {{- $kickerY = 108 -}}
+  {{- end -}}
+  {{- if gt $n 1 -}}
+    {{- $step := int (math.Round (mul $size 1.18)) -}}
+    {{- $block := add (int (math.Round (mul $size 0.94))) (mul $step (sub $n 1)) -}}
+    {{- $glyphTop := sub 285 (div $block 2) -}}
+    {{- $titleTop = sub $glyphTop (int (math.Round (mul $size 0.30))) -}}
+    {{- $ruleY = add $glyphTop (add $block 20) -}}
+    {{- $metaY = add $ruleY 24 -}}
+    {{- $kickerY = sub $glyphTop 88 -}}
+    {{- if lt $kickerY 70 -}}{{- $kickerY = 70 -}}{{- end -}}
+  {{- end -}}
+
+  {{- $filters := slice -}}
+
+  {{- if and (not $home) .IsPage (not .Date.IsZero) -}}
+    {{- $year := .Date.Format "2006" -}}
+    {{- with resources.Get (printf "og/years/%s.png" $year) -}}
+      {{- $filters = $filters | append (images.Overlay . 0 0) -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $kicker := "" -}}
+  {{- if $home -}}
+    {{- $kicker = "个人技术博客" -}}
+  {{- else -}}
+    {{- with .Params.tags -}}
+      {{- $kicker = index . 0 -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $kicker -}}
+    {{- $spaced := "" -}}
+    {{- $chars := findRE `.` $kicker -}}
+    {{- range $i, $ch := $chars -}}
+      {{- if $i -}}
+        {{- $prev := index $chars (sub $i 1) -}}
+        {{- if or (not (findRE `^[\x00-\x7F]$` $ch)) (not (findRE `^[\x00-\x7F]$` $prev)) -}}
+          {{- $spaced = print $spaced " " -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $spaced = print $spaced $ch -}}
+    {{- end -}}
+    {{- $filters = $filters | append (images.Text $spaced (dict "font" $sans "size" 22 "color" "#5f7042" "x" 600 "y" $kickerY "alignx" "center" "aligny" "top")) -}}
+  {{- end -}}
+
+  {{- $filters = $filters | append (images.Text (delimit $lines "\n") (dict "font" $serif "size" $size "color" "#1f1d1a" "x" 600 "y" $titleTop "alignx" "center" "aligny" "top" "linespacing" 8)) -}}
+
+  {{- if $rule -}}
+    {{- $filters = $filters | append (images.Overlay $rule 564 $ruleY) -}}
+  {{- end -}}
+
+  {{- if $home -}}
+    {{- $filters = $filters | append (images.Text "“Wir müssen wissen, wir werden wissen.”" (dict "font" $italic "size" 28 "color" "#6d675c" "x" 600 "y" $metaY "alignx" "center" "aligny" "top")) -}}
+  {{- else if and .IsPage (not .Date.IsZero) -}}
+    {{- $filters = $filters | append (images.Text (.Date.Format "Jan 2, 2006") (dict "font" $sans "size" 24 "color" "#7a7366" "x" 600 "y" $metaY "alignx" "center" "aligny" "top")) -}}
+  {{- end -}}
+
+  {{- $img = $base | images.Filter $filters -}}
 {{- end -}}
 {{- return $img -}}
